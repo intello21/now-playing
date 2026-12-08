@@ -1,7 +1,7 @@
 {
   "name": "now-playing",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Now playing and remote for Jellyfin and Navidrome",
   "author": "intello21",
   "type": "module",
@@ -11,7 +11,8 @@
     "app:install": "busy-cli app install",
     "app:uninstall": "busy-cli app uninstall",
     "app:run": "busy-cli app run",
-    "app:stop": "busy-cli app stop"
+    "app:stop": "busy-cli app stop",
+    "test": "node --test tests/*.test.mjs"
   },
   "engines": {
     "node": ">=24 <26"

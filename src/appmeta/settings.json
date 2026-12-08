@@ -1,0 +1,62 @@
+{
+  "format_version": 1,
+  "version": 1,
+  "fields": {
+    "backend": {
+      "type": "enum",
+      "label": "Server type",
+      "description": "Jellyfin shows and controls playback. Navidrome and other Subsonic servers can only be shown.",
+      "default": "jellyfin",
+      "options": [
+        { "value": "jellyfin", "label": "Jellyfin" },
+        { "value": "subsonic", "label": "Navidrome / Subsonic" },
+        { "value": "demo", "label": "Demo, no server" }
+      ]
+    },
+    "url": {
+      "type": "string",
+      "label": "Server address",
+      "description": "For example http://192.168.1.10:8096. Prefer plain http:// on your local network: the bar may refuse a self-signed HTTPS certificate.",
+      "default": "",
+      "max_length": 128
+    },
+    "token": {
+      "type": "string",
+      "label": "API key",
+      "description": "Jellyfin: Dashboard > API Keys. Navidrome: an API key, or leave empty and fill in username and password.",
+      "default": "",
+      "max_length": 128,
+      "sensitive": true
+    },
+    "username": {
+      "type": "string",
+      "label": "Username",
+      "description": "Only show this user's playback. Also used to log in when no API key is set.",
+      "default": "",
+      "max_length": 64
+    },
+    "password": {
+      "type": "string",
+      "label": "Password",
+      "description": "Only needed without an API key.",
+      "default": "",
+      "max_length": 128,
+      "sensitive": true
+    },
+    "poll": {
+      "type": "integer",
+      "label": "Refresh (seconds)",
+      "description": "How often the server is asked what plays. Slower when nothing plays.",
+      "default": 3,
+      "min": 2,
+      "max": 30,
+      "step": 1
+    },
+    "accent_color": {
+      "type": "color",
+      "label": "Accent color",
+      "description": "Color of the progress bar, the pause sign and messages on the front display",
+      "default": "#00E5FFFF"
+    }
+  }
+}
