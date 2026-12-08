@@ -45,6 +45,12 @@ these servers the app shows the music but the buttons have no effect, and a shor
 says so. The position in the track is shown only when the player reports it, through the OpenSubsonic
 playback report or a saved play queue. Otherwise the progress bar stays hidden.
 
+## Accented titles
+
+The bar's fonts only carry ASCII glyphs, so every title, artist and album is transliterated before it is
+drawn: "Après la pluie" shows as "Apres la pluie", curly quotes and dashes become straight ones, and a
+character with no sensible equivalent, such as a CJK title or an emoji, shows as a question mark.
+
 ## Privacy
 
 The API key and the password are stored in the bar's app settings, marked as sensitive, and only sent

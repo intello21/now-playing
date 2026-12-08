@@ -68,7 +68,69 @@ export async function request(fetchFn: FetchFn, url: string, init?: Parameters<F
   }
 }
 
+/**
+ * Largest body handed to JSON.parse. The parsed objects take several times the text's size,
+ * and running out of JS heap does not throw on the bar: it reboots the whole device.
+ */
+export const MAX_PARSE_CHARS = 48 * 1024;
+
+/**
+ * Cuts the values of the given top-level-or-nested array keys out of a JSON text, leaving `[]`,
+ * without parsing it. Used to drop the play queue Jellyfin sends with every session, which the
+ * app never reads and which grows with the queue length. Strings and escapes are respected.
+ */
+export function dropArrays(body: string, keys: string[]): string {
+  let out = "";
+  let from = 0;
+  let i = 0;
+  while (i < body.length) {
+    const c = body.charCodeAt(i);
+    if (c !== 34) { // not a quote
+      i++;
+      continue;
+    }
+    // Read the string starting at i.
+    let j = i + 1;
+    while (j < body.length) {
+      const d = body.charCodeAt(j);
+      if (d === 92) j += 2; // backslash escape
+      else if (d === 34) break;
+      else j++;
+    }
+    const name = body.slice(i + 1, j);
+    i = j + 1;
+    if (keys.indexOf(name) < 0) continue;
+    // A key is followed by optional spaces, a colon, optional spaces, then the value.
+    let k = i;
+    while (k < body.length && body.charCodeAt(k) <= 32) k++;
+    if (body.charCodeAt(k) !== 58) continue; // ":"
+    k++;
+    while (k < body.length && body.charCodeAt(k) <= 32) k++;
+    if (body.charCodeAt(k) !== 91) continue; // "["
+    // Find the matching "]", skipping strings.
+    let depth = 0;
+    let m = k;
+    for (; m < body.length; m++) {
+      const e = body.charCodeAt(m);
+      if (e === 34) {
+        m++;
+        while (m < body.length && body.charCodeAt(m) !== 34) m += body.charCodeAt(m) === 92 ? 2 : 1;
+      } else if (e === 91 || e === 123) depth++;
+      else if (e === 93 || e === 125) {
+        depth--;
+        if (depth === 0) break;
+      }
+    }
+    if (m >= body.length) break; // truncated: leave the rest as is
+    out += body.slice(from, k) + "[]";
+    from = m + 1;
+    i = from;
+  }
+  return from === 0 ? body : out + body.slice(from);
+}
+
 export function parseJson(body: string): unknown {
+  if (body.length > MAX_PARSE_CHARS) throw new AppError("Server reply too big", false, `${body.length} chars`);
   try {
     return JSON.parse(body);
   } catch {

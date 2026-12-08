@@ -1,10 +1,12 @@
 // Jellyfin: GET /Sessions for what plays, POST /Sessions/{id}/Playing|Command/... to control it.
 // Authenticates with an API key in the Authorization header (the X-Emby-Token header and the
 // api_key parameter are deprecated). Without a key, falls back to username + password login.
-import { normaliseUrl, parseJson, query, request } from "../core/http.ts";
+import { dropArrays, normaliseUrl, parseJson, query, request } from "../core/http.ts";
 import { AppError, type Backend, type Command, type Config, type FetchFn, type Track } from "../core/types.ts";
 
 const TICKS_PER_SECOND = 10000000;
+/** Session fields that can be large and are never read. */
+const DROPPED = ["NowPlayingQueue", "NowPlayingQueueFullItems", "MediaStreams", "Chapters", "MediaSources"];
 const CLIENT = "BusyBar";
 const VERSION = "1.0.0";
 
@@ -104,7 +106,9 @@ export class JellyfinBackend implements Backend {
     if (res.status === 401 || res.status === 403) throw new AppError("Check API key", true);
     if (res.status === 404) throw new AppError("Not a Jellyfin URL", true);
     if (res.status < 200 || res.status >= 300) throw new AppError(`Server error ${res.status}`);
-    return res.body ? parseJson(res.body) : null;
+    if (!res.body) return null;
+    // Every session carries its whole play queue; drop it before parsing to spare the JS heap.
+    return parseJson(dropArrays(res.body, DROPPED));
   }
 
   async connect(): Promise<string> {
