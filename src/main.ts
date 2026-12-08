@@ -27,20 +27,21 @@ function str(v: unknown, fallback: string): string {
   return typeof v === "string" ? v : fallback;
 }
 
+/**
+ * Reads the settings. Throws when they cannot be read: the caller keeps the current config,
+ * because falling back to the defaults on a transient failure would drop the server, show the
+ * setup screen and reconnect from scratch on the next check, which looks like a restart.
+ */
 async function loadConfig(): Promise<Config> {
-  try {
-    const doc = await device.AppsSettingsGet({ app_id: APP });
-    const v = (doc.values ?? {}) as Record<string, unknown>;
-    const backend = v.backend === "subsonic" || v.backend === "demo" ? v.backend : "jellyfin";
-    const poll = typeof v.poll === "number" ? Math.min(30, Math.max(2, Math.round(v.poll))) : DEFAULTS.poll;
-    const accent = accentColor(v.accent_color);
-    return {
-      backend, poll, accent,
-      url: str(v.url, ""), token: str(v.token, ""), username: str(v.username, ""), password: str(v.password, ""),
-    };
-  } catch {
-    return { ...DEFAULTS };
-  }
+  const doc = await device.AppsSettingsGet({ app_id: APP });
+  const v = (doc.values ?? {}) as Record<string, unknown>;
+  const backend = v.backend === "subsonic" || v.backend === "demo" ? v.backend : "jellyfin";
+  const poll = typeof v.poll === "number" ? Math.min(30, Math.max(2, Math.round(v.poll))) : DEFAULTS.poll;
+  const accent = accentColor(v.accent_color);
+  return {
+    backend, poll, accent,
+    url: str(v.url, ""), token: str(v.token, ""), username: str(v.username, ""), password: str(v.password, ""),
+  };
 }
 
 /** Stable id for this bar, so Jellyfin shows one device and does not pile up sessions. */
@@ -115,7 +116,28 @@ function main(): void {
     return { kind: "playing", label, server, track, position };
   }
 
+  // One DisplayDraw at a time: the 1 s tick must not stack requests behind a slow one.
+  let drawing = false;
+  let redraw = false;
+
   async function draw(): Promise<void> {
+    if (stopped) return;
+    if (drawing) {
+      redraw = true;
+      return;
+    }
+    drawing = true;
+    try {
+      do {
+        redraw = false;
+        await drawOnce();
+      } while (redraw && !stopped);
+    } finally {
+      drawing = false;
+    }
+  }
+
+  async function drawOnce(): Promise<void> {
     const now = Date.now();
     if (toast && now >= toastUntil) {
       toast = "";

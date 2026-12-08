@@ -2,7 +2,7 @@
   "format_version": 1,
   "id": "io.github.intello21.now_playing",
   "name": "Now Playing",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "api_version": "27.14.0",
   "description": "Now playing and remote for Jellyfin and Navidrome",
   "author": "intello21",
