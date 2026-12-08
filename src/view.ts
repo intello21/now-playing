@@ -2,6 +2,7 @@
 // main.ts sends only the elements whose content changed, so a scrolling title is not restarted
 // by the once-a-second progress update.
 import type { RectangleElement, TextElement } from "@busy-app/busy-lib";
+import { toAscii } from "./core/ascii.ts";
 import type { Track } from "./core/types.ts";
 
 export type Element = TextElement | RectangleElement;
@@ -38,7 +39,9 @@ export function clock(seconds: number): string {
   return `${h ? `${h}:` : ""}${mm}:${sec < 10 ? "0" : ""}${sec}`;
 }
 
-function text(id: string, value: string, opts: Partial<TextElement> & Pick<TextElement, "x" | "y" | "font">): TextElement {
+function text(id: string, raw: string, opts: Partial<TextElement> & Pick<TextElement, "x" | "y" | "font">): TextElement {
+  // Server text often has accents the fonts lack; a missing glyph in scrolling text reboots the bar.
+  const value = toAscii(raw);
   return {
     id, type: "text", text: value, align: "mid_left", display: "front", color: WHITE, ...opts,
     ...(value ? {} : { color: HIDDEN }),
